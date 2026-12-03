@@ -13,12 +13,20 @@ public class BulletController : MonoBehaviour
     private Vector2 moveVector;
     private RaycastHit2D rayHit;
     private Rigidbody2D rb;
-    
+    private GameManager gameManager;
 
-    public void bulletInit(Vector2 point)
+    public void Die()
+    {
+        Destroy(gameObject);
+        gameManager.UnregisterBullet(this);
+    }
+
+    public void bulletInit(Vector2 point, GameManager manager)
     {
         bulletVector = point;
-        Destroy(gameObject, bulletLife);
+        gameManager = manager;
+        gameManager.RegisterBullet(this);
+        Invoke(nameof(Die), bulletLife);
     }    
 
     void Awake()
@@ -37,7 +45,7 @@ public class BulletController : MonoBehaviour
             {
                 if (rayHit.distance == 0)
                 {
-                    Destroy(gameObject);
+                    Die();
                 }
                 else
                 {
@@ -47,7 +55,7 @@ public class BulletController : MonoBehaviour
             }
             else if (rayHit.collider.gameObject.layer == 3)
             {
-                rayHit.collider.gameObject.GetComponent<TankController>().tankHit();
+                rayHit.collider.gameObject.GetComponent<TankController>().TankHit();
 
                 moveVector = rb.position + bulletVector * moveDistance;
                 rb.MovePosition(moveVector);

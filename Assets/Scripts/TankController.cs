@@ -1,7 +1,5 @@
 using UnityEngine;
 
-//git-exo-checkid001
-
 public class TankController : MonoBehaviour
 {
     [SerializeField] private float speed;
@@ -10,9 +8,11 @@ public class TankController : MonoBehaviour
     [SerializeField] private float muzzleOffset;
     [SerializeField] private float shotCooldown;
     [SerializeField] private bool trainingMode;
+    [SerializeField] private bool playerControlled;
     [SerializeField] private GameObject explosionParticles;
     [SerializeField] private GameObject bulletPrefab;
     [SerializeField] private LayerMask walls;
+    [SerializeField] private GameManager gameManager;
 
     private float throttle;
     private float turn;
@@ -22,37 +22,67 @@ public class TankController : MonoBehaviour
     private float wallOffset = 0.01f;
     private float moveDistance;
     private bool shot;
+    private bool isDead;
     private Vector2 lookVector;
     private Vector2 moveVector;
     private Vector2 bulletPos;
     private RaycastHit2D rayHit;
     private Rigidbody2D rb;
+    private SpriteRenderer sprite;
+    private Collider2D tankCollider;
 
-    public void tankHit()
+    public void TankHit()
     {
+        if (isDead)
+        {
+            return;
+        }
         Debug.Log("Tank Hit");
         if (!trainingMode)
         {
             Instantiate(explosionParticles, transform.position, Quaternion.identity);
         }
-        Destroy(gameObject);
+        isDead = true;
+        turn = 0;
+        throttle = 0;
+        shot = false;
+        sprite.enabled = false;
+        tankCollider.enabled = false;
+        gameManager.TankHit(this, gameObject);
+    }
+
+    public void TankSpawn(Vector2 pos, float rot)
+    {
+        isDead = false;
+        sprite.enabled = true;
+        tankCollider.enabled = true;
+        shot = false;
+        timeSinceShot = 0;
+        rb.position = pos;
+        tankRotation = rot;
+        rb.rotation = rot;
     }
 
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        sprite = GetComponent<SpriteRenderer>();
+        tankCollider = GetComponent<Collider2D>();
         tankRotation = rb.rotation;
         timeSinceShot = shotCooldown;
     }
 
     void Update()
     {
-        turn = Input.GetAxisRaw("Horizontal");
-        throttle = Input.GetAxisRaw("Vertical");
-
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (playerControlled && !isDead)
         {
-            shot = true;
+            turn = Input.GetAxisRaw("Horizontal");
+            throttle = Input.GetAxisRaw("Vertical");
+
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                shot = true;
+            }
         }
     }
 
@@ -98,7 +128,7 @@ public class TankController : MonoBehaviour
             {
                 bulletPos = rb.position + lookVector * muzzleOffset;
                 GameObject bullet = Instantiate(bulletPrefab, bulletPos, Quaternion.identity);
-                bullet.GetComponent<BulletController>().bulletInit(lookVector);
+                bullet.GetComponent<BulletController>().bulletInit(lookVector, gameManager);
 
                 timeSinceShot = 0;
             }

@@ -32,7 +32,12 @@ public class MazeGenerator : MonoBehaviour
     private Vector2 wallPosVector;
 
     public void wallGen()
-    {
+    {   
+        foreach (Transform child in mazeParent)
+        {
+            Destroy(child.gameObject);
+        }
+
         horizontalMatrix = new bool[columns, (rows - 1)];
         verticalMatrix = new bool[(columns - 1), rows];
         visitedMatrix = new bool[columns, rows];
@@ -166,9 +171,9 @@ public class MazeGenerator : MonoBehaviour
             {
                 if (verticalMatrix[x, y])
                 {
-                    rand = Random.Range(1, knockDownChance);
+                    rand = Random.Range(0, knockDownChance);
 
-                    if (rand == 1)
+                    if (rand == 0)
                     {
                         verticalMatrix[x, y] = false;
                     }
@@ -208,7 +213,5 @@ public class MazeGenerator : MonoBehaviour
     {
         leftEdge = -columns * cellSize / 2f;
         bottomEdge = -rows * cellSize / 2f;
-
-        wallGen();
     }
 }
